@@ -20,7 +20,7 @@ role: edit them here, then copy the committed file to the server.
 | `server/mysql/mysql-tuning.cnf` | `mysql-tuning.cnf` -> `/etc/mysql/conf.d/zz-tuning.cnf` | |
 | `server/robots.txt` | `site/robots.txt` | |
 | `server/mu-plugins/` | `site/wp-content/mu-plugins/` | `sph-cache.php`: cache TTL hint (X-Accel-Expires), no comment-feed links; `sph-search.php`: search in titles only, newest first |
-| `server/parser/` | `site/parser/` | Habr importer; `config.inc.php` (root 0600) from `config.inc.php.example` |
+| `server/parser/` | `site/parser/` | Habr importer; `config.inc.php` (deploy 0600) from `config.inc.php.example` |
 | `server/bin/sitemap-gen.py`, `sitemap-worker.php` | `bin/` | static sitemap generator (cron of deploy) |
 | `server/logrotate/savepearlharbor-parser`, `savepearlharbor-nginx` | `/etc/logrotate.d/` | parser + sitemap logs, nginx access log |
 | `server/maintenance/` | `/root/` | one-off scripts (2026-10-06 post_modified_gmt backfill) |
@@ -53,6 +53,8 @@ of PHP/MySQL and bots fetch ~300 pages a day, so nginx serves them from files:
   normally just the last one. Public URLs are the same as WordPress' own.
 * WordPress 7.2 (2026-12-08) dropped the sitemap XSL stylesheets, so the generator
   no longer renders them; `/?sitemap-stylesheet=...` falls back to PHP (410).
+  Pages rendered before that keep the old link until a `--full` run (run once
+  right after the deploy on 2026-12-24).
 * nginx maps the exact canonical query strings to file names
   (`map $request_uri $sph_sitemap_file`), serves them with `gzip_static` and
   `X-Sitemap-Static: 1`; a missing file falls back to PHP.

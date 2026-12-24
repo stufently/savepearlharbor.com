@@ -9,5 +9,6 @@ to its place on the server.
   then copy here.
 - `server/mu-plugins/`, `server/robots.txt`: edit here, then copy to the server.
 - Permalinks are plain (`/?p=N`). Changing them makes nginx answer 410 everywhere.
-- The repository is public: no secrets, account names or traffic numbers.
+- The repository is public: no secrets, WordPress logins, personal data or
+  traffic numbers. Server paths and the unix user `deploy` are not secret.
 - Changes go to `CHANGELOG.md`.
