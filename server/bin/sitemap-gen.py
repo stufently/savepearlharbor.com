@@ -210,21 +210,8 @@ def run(a):
                 raise RuntimeError(f"{j['name']}: empty now, non-empty before")
             files[j["name"]] = b
 
-    # the two XSL stylesheets the sitemaps reference; tiny, rendered every run
-    xsl_jobs = [{"name": f"stylesheet-{t}", "kind": "xsl", "type": t} for t in ("sitemap", "index")]
-    out = w("render", xsl_jobs)
-    for j in xsl_jobs:
-        b = out[j["name"]]["xml"].encode()
-        try:
-            root = ET.fromstring(b)
-        except ET.ParseError as e:
-            raise RuntimeError(f"{j['name']}: invalid XSL ({e})") from None
-        if root.tag != "{http://www.w3.org/1999/XSL/Transform}stylesheet":
-            raise RuntimeError(f"{j['name']}: root {root.tag}")
-        files[j["name"]] = b
-
     wanted = ([f"posts-post-{i + 1}" for i in range(len(ranges))] + [j["name"] for j in jobs]
-              + [j["name"] for j in xsl_jobs] + ["index"])
+              + ["index"])
     changed = [n for n in wanted if n in files and not (
         cur_dir and os.path.exists(os.path.join(cur_dir, n + ".xml"))
         and open(os.path.join(cur_dir, n + ".xml"), "rb").read() == files[n])]
@@ -285,7 +272,7 @@ def run(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--root", default="/opt/services/savepearlharbor.com/sitemap-static")
+    ap.add_argument("--root", default="/home/deploy/services/savepearlharbor.com/sitemap-static")
     ap.add_argument("--container", default="savepearlharborcom-php-1")
     ap.add_argument("--user", default="33:33", help="www-data, the uid WordPress runs as")
     ap.add_argument("--pause", type=float, default=1.0, help="seconds between page renders in incremental mode (--full uses --sleep)")

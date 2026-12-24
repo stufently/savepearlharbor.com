@@ -1,11 +1,14 @@
 # savepearlharbor.com
 
 WordPress mirror of Habr articles. Production: `ms14.8qw.ru`, docker compose
-project in `/opt/services/savepearlharbor.com` (caddy -> nginx -> php-fpm -> mysql).
+project in `/home/deploy/services/savepearlharbor.com` (caddy -> nginx -> php-fpm
+-> mysql); until 2026-11-20 it was in `/opt/services/`.
 
 `server/` is a copy of the server-side code and configs **without secrets**.
-The server is the source of truth for what runs; after editing a file on the
-server, copy it back here.
+Since 2026-11-20 compose, Caddyfile, nginx, php and `bin/` files, cron jobs and
+logrotate are deployed by the ansible role `compose-sites`: edit them there, the
+copies here may lag. `mu-plugins/`, `parser/` and `robots.txt` are not in the
+role: edit them here, then copy the committed file to the server.
 
 | repo | on the server | notes |
 |---|---|---|
@@ -16,20 +19,20 @@ server, copy it back here.
 | `server/php/php-fpm-www.conf`, `php-custom.ini`, `php-opcache.ini` | same names | fpm pool / php.ini overrides; `php-opcache.ini` -> `conf.d/zz-opcache.ini` |
 | `server/mysql/mysql-tuning.cnf` | `mysql-tuning.cnf` -> `/etc/mysql/conf.d/zz-tuning.cnf` | |
 | `server/robots.txt` | `site/robots.txt` | |
-| `server/mu-plugins/` | `site/wp-content/mu-plugins/` | `sph-cache.php`: cache TTL hint (X-Accel-Expires), no comment-feed links |
+| `server/mu-plugins/` | `site/wp-content/mu-plugins/` | `sph-cache.php`: cache TTL hint (X-Accel-Expires), no comment-feed links; `sph-search.php`: search in titles only, newest first |
 | `server/parser/` | `site/parser/` | Habr importer; `config.inc.php` (root 0600) from `config.inc.php.example` |
-| `server/bin/sitemap-gen.py`, `sitemap-worker.php` | `bin/` | static sitemap generator (root cron) |
+| `server/bin/sitemap-gen.py`, `sitemap-worker.php` | `bin/` | static sitemap generator (cron of deploy) |
 | `server/logrotate/savepearlharbor-parser`, `savepearlharbor-nginx` | `/etc/logrotate.d/` | parser + sitemap logs, nginx access log |
 | `server/maintenance/` | `/root/` | one-off scripts (2026-10-06 post_modified_gmt backfill) |
-| `server/cron/root.crontab` | `crontab -l` of root | |
+| `server/cron/root.crontab` | none | history: the jobs moved to the crontab of deploy on 2026-11-20 |
 
 `parser/` in the repo root is the old 2019 parser, kept for history.
 
 ## Parser
 
-`site/parser/parser_json.php`, run every 5 min by root cron via
-`docker exec savepearlharborcom-php-1 php ...` (as root inside the container,
-so `site/parser` is `root:root 0755`, scripts `0644`, `config.inc.php` `0600`).
+`site/parser/parser_json.php`, run every 5 min by the cron of deploy via
+`docker exec -u 1002:1002 savepearlharborcom-php-1 php ...` (`site/parser` and
+`config.inc.php` (0600) belong to deploy, scripts are `root:root 0644`).
 Logs: `parser-cron.log` (stdout) and `site/parser/parser.log` (PHP errors).
 Not reachable over HTTP (`location ^~ /parser/ { return 404; }`).
 
@@ -39,7 +42,7 @@ WordPress core sitemaps (plain permalinks, so they live on `/?sitemap=...`
 URLs; the index is `/?sitemap=index`). Rendering a 2000-post page costs ~4 s
 of PHP/MySQL and bots fetch ~300 pages a day, so nginx serves them from files:
 
-* `bin/sitemap-gen.py` (host, root cron hourly, `--full` weekly) asks WordPress
+* `bin/sitemap-gen.py` (host, cron of deploy hourly, `--full` weekly) asks WordPress
   (`sitemap-worker.php`, piped into the php container) to render the pages and
   writes `sitemap-static/gen-<ts>/`, then switches the `sitemap-static/current`
   symlink atomically. Anything invalid -> old set stays, exit 1, line in
@@ -48,13 +51,15 @@ of PHP/MySQL and bots fetch ~300 pages a day, so nginx serves them from files:
   `current/state.json`), so only pages whose signature
   (`COUNT | MAX(post_modified_gmt) | SUM(ID)`) changed are re-rendered —
   normally just the last one. Public URLs are the same as WordPress' own.
+* WordPress 7.2 (2026-12-08) dropped the sitemap XSL stylesheets, so the generator
+  no longer renders them; `/?sitemap-stylesheet=...` falls back to PHP (410).
 * nginx maps the exact canonical query strings to file names
   (`map $request_uri $sph_sitemap_file`), serves them with `gzip_static` and
   `X-Sitemap-Static: 1`; a missing file falls back to PHP.
 
 ```
-/opt/services/savepearlharbor.com/bin/sitemap-gen.py          # incremental
-/opt/services/savepearlharbor.com/bin/sitemap-gen.py --full   # re-render all pages
+/home/deploy/services/savepearlharbor.com/bin/sitemap-gen.py          # incremental
+/home/deploy/services/savepearlharbor.com/bin/sitemap-gen.py --full   # re-render all pages
 ```
 
 ## Page cache
