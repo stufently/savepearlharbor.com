@@ -38,6 +38,16 @@ add_action('parse_request', function ($wp) {
     }
 }, 0);
 
+// WordPress 7.2 dropped the sitemap XSL stylesheets and ignores the parameter,
+// so /?sitemap-stylesheet=... would render the home page with 200.
+add_action('parse_request', function () {
+    if (isset($_GET['sitemap-stylesheet'])) {
+        status_header(410);
+        nocache_headers();
+        exit;
+    }
+}, 0);
+
 add_action('template_redirect', function () {
     if (is_user_logged_in() || is_search() || is_preview() || is_404()) {
         return;

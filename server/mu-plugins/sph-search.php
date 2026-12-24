@@ -11,6 +11,9 @@
  * reads post_excerpt and post_content even when only titles are searched
  * (100+ s measured on 2026-12-24).
  *
+ * Applies to every search on purpose (site, admin, REST, explicit
+ * search_columns): content search cannot finish on this table anyway.
+ *
  * Rollback: delete this file.
  */
 
