@@ -7,7 +7,7 @@
 defined('ABSPATH') || exit;
 
 function sph_user_locked($user) {
-    return $user instanceof WP_User && in_array($user->user_login, ['Semen', 'Nijest'], true);
+    return $user instanceof WP_User && in_array($user->user_login, ['Semen', 'Nijest', 'artur'], true);
 }
 add_filter('authenticate', function ($user) {
     return sph_user_locked($user) ? new WP_Error('sph_locked', 'Учётная запись временно заблокирована.') : $user;

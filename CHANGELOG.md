@@ -2,7 +2,7 @@
 
 ## 2026-12-31
 
-- Security: `server/mu-plugins/sph-locked-users.php` temporarily blocks two user
+- Security: `server/mu-plugins/sph-locked-users.php` temporarily blocks three user
   accounts (login, password reset, application passwords). To unblock: remove the
   login from the list and set a new password.
 
