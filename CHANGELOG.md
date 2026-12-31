@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-31
+
+- Security: `server/mu-plugins/sph-locked-users.php` temporarily blocks two user
+  accounts (login, password reset, application passwords). To unblock: remove the
+  login from the list and set a new password.
+
 ## 2026-12-24
 
 - Fixed: static sitemaps had not been updated since 2026-12-08. WordPress 7.2
